@@ -27,8 +27,8 @@ public sealed class TiltifyWebhookHandler : ITiltifyWebhookHandler
         TimeProvider timeProvider
     )
     {
-        _signatureVerifier =
-            signatureVerifier ?? throw new ArgumentNullException(nameof(signatureVerifier));
+        _signatureVerifier = signatureVerifier
+            ?? throw new ArgumentNullException(nameof(signatureVerifier));
         _time = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     }
 

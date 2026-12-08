@@ -59,14 +59,12 @@ internal static class SampleApplication
 
         WebApplication app = builder.Build();
 
-        app.MapGet(
-            "/",
-            () =>
-                Results.Text(
-                    "Tiltify.Client.Sample is running.\n"
-                        + "POST Tiltify webhook payloads to the configured route.\n",
-                    "text/plain"
-                )
+        app.MapGet("/", () =>
+            Results.Text(
+                "Tiltify.Client.Sample is running.\n"
+                    + "POST Tiltify webhook payloads to the configured route.\n",
+                "text/plain"
+            )
         );
 
         app.MapTiltifyWebhook(
@@ -88,8 +86,8 @@ internal static class SampleApplication
             {
                 lock (consoleLock)
                 {
-                    string remoteIp =
-                        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    string remoteIp = httpContext.Connection.RemoteIpAddress?.ToString()
+                        ?? "unknown";
                     string requestId = httpContext.TraceIdentifier;
 
                     string auth = result.IsAuthenticated ? "[green]yes[/]" : "[red]no[/]";
@@ -278,8 +276,7 @@ internal static class SampleApplication
 
         await session.WaitForReadyAsync(cancellationToken).ConfigureAwait(false);
 
-        Uri publicBaseUrl =
-            session.PublicUrl
+        Uri publicBaseUrl = session.PublicUrl
             ?? throw new InvalidOperationException(
                 "The Dev Tunnel host session became ready without a public URL."
             );
