@@ -18,8 +18,8 @@ if (args.Length != 2)
     return 1;
 }
 
-JsonNode root =
-    JsonNode.Parse(File.ReadAllText(args[0])) ?? throw new InvalidOperationException("Empty spec.");
+JsonNode root = JsonNode.Parse(File.ReadAllText(args[0]))
+    ?? throw new InvalidOperationException("Empty spec.");
 JsonObject schemas = root["components"]!["schemas"]!.AsObject();
 Dictionary<string, HashSet<string>> properties = schemas
     .Where(static s => s.Value?["properties"] is JsonObject)
