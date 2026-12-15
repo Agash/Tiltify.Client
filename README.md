@@ -4,7 +4,7 @@
 [![CI](https://github.com/Agash/Tiltify.Client/actions/workflows/build.yml/badge.svg)](https://github.com/Agash/Tiltify.Client/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.txt)
 
-A modern, async-first .NET 10 client library for the [Tiltify v5 API](https://v5api.tiltify.com), featuring:
+A modern, async-first .NET 11 client library for the [Tiltify v5 API](https://v5api.tiltify.com), featuring:
 
 - **Kiota-generated** typed REST client from the official OpenAPI spec
 - **OAuth client credentials** per call, with tokens cached per client and refreshed before expiry
