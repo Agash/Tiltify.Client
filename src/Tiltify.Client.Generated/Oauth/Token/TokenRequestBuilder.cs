@@ -22,7 +22,7 @@ namespace Tiltify.Client.Generated.Oauth.Token
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public TokenRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/oauth/token?client_id={client_id}&client_secret={client_secret}&grant_type={grant_type}{&code*,refresh_token*,scope*}", pathParameters)
+        public TokenRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/oauth/token?client_id={client_id}&client_secret={client_secret}&grant_type={grant_type}{&code*,redirect_uri*,refresh_token*,scope*}", pathParameters)
         {
         }
         /// <summary>
@@ -30,7 +30,7 @@ namespace Tiltify.Client.Generated.Oauth.Token
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public TokenRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/oauth/token?client_id={client_id}&client_secret={client_secret}&grant_type={grant_type}{&code*,refresh_token*,scope*}", rawUrl)
+        public TokenRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/oauth/token?client_id={client_id}&client_secret={client_secret}&grant_type={grant_type}{&code*,redirect_uri*,refresh_token*,scope*}", rawUrl)
         {
         }
         /// <summary>
@@ -125,6 +125,16 @@ namespace Tiltify.Client.Generated.Oauth.Token
             /// <summary>Grant Type</summary>
             [QueryParameter("grant_type")]
             public global::Tiltify.Client.Generated.Oauth.Token.PostGrant_typeQueryParameterType? GrantType { get; set; }
+            /// <summary>Redirect URI used in the `/authorize` request; `*required` if using `authorization_code` grant type</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            [QueryParameter("redirect_uri")]
+            public string? RedirectUri { get; set; }
+#nullable restore
+#else
+            [QueryParameter("redirect_uri")]
+            public string RedirectUri { get; set; }
+#endif
             /// <summary>Refresh Token; `*required` if using `refresh_token` grant type</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable

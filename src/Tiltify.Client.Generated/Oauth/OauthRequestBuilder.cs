@@ -7,6 +7,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System;
 using Tiltify.Client.Generated.Oauth.Authorize;
+using Tiltify.Client.Generated.Oauth.Revoke;
 using Tiltify.Client.Generated.Oauth.Token;
 namespace Tiltify.Client.Generated.Oauth
 {
@@ -20,6 +21,11 @@ namespace Tiltify.Client.Generated.Oauth
         public global::Tiltify.Client.Generated.Oauth.Authorize.AuthorizeRequestBuilder Authorize
         {
             get => new global::Tiltify.Client.Generated.Oauth.Authorize.AuthorizeRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The revoke property</summary>
+        public global::Tiltify.Client.Generated.Oauth.Revoke.RevokeRequestBuilder Revoke
+        {
+            get => new global::Tiltify.Client.Generated.Oauth.Revoke.RevokeRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The token property</summary>
         public global::Tiltify.Client.Generated.Oauth.Token.TokenRequestBuilder Token

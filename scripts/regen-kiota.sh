@@ -2,7 +2,7 @@
 # Regenerates the Kiota-generated client from the Tiltify v5 OpenAPI spec.
 #
 # Prerequisites:
-#   - kiota CLI installed: https://aka.ms/kiota/docs/installation
+#   - the repository's .NET tools (dotnet tool restore)
 #   - Internet access (to fetch the live OpenAPI spec, optional)
 #
 # Usage:
@@ -55,7 +55,7 @@ CSPROJ_BACKUP=$(cat "$CSPROJ_FILE")
 # The lock records the spec path; generating from the patched copy writes a fresh one.
 rm -f "$GENERATED_DIR/kiota-lock.json"
 
-kiota generate \
+dotnet kiota generate \
   --openapi "$PATCHED_SPEC" \
   --language CSharp \
   --class-name TiltifyApiClient \
@@ -67,5 +67,6 @@ kiota generate \
 
 # kiota --clean-output deletes everything including the .csproj; restore it.
 echo "$CSPROJ_BACKUP" > "$CSPROJ_FILE"
+rm -f "$GENERATED_DIR/.kiota.log"
 
 echo "Done. Review changes in $GENERATED_DIR before committing."

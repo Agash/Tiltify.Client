@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Threading;
 using System;
 using Tiltify.Client.Generated.Api.Public.Causes.Item.Configured_leaderboard;
+using Tiltify.Client.Generated.Api.Public.Causes.Item.Directed_funds;
 using Tiltify.Client.Generated.Api.Public.Causes.Item.Donor_leaderboard;
 using Tiltify.Client.Generated.Api.Public.Causes.Item.Fundraising_events;
 using Tiltify.Client.Generated.Api.Public.Causes.Item.Team_leaderboard;
@@ -27,6 +28,11 @@ namespace Tiltify.Client.Generated.Api.Public.Causes.Item
         public global::Tiltify.Client.Generated.Api.Public.Causes.Item.Configured_leaderboard.Configured_leaderboardRequestBuilder Configured_leaderboard
         {
             get => new global::Tiltify.Client.Generated.Api.Public.Causes.Item.Configured_leaderboard.Configured_leaderboardRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The directed_funds property</summary>
+        public global::Tiltify.Client.Generated.Api.Public.Causes.Item.Directed_funds.Directed_fundsRequestBuilder Directed_funds
+        {
+            get => new global::Tiltify.Client.Generated.Api.Public.Causes.Item.Directed_funds.Directed_fundsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The donor_leaderboard property</summary>
         public global::Tiltify.Client.Generated.Api.Public.Causes.Item.Donor_leaderboard.Donor_leaderboardRequestBuilder Donor_leaderboard

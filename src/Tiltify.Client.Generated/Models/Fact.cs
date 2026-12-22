@@ -48,6 +48,14 @@ namespace Tiltify.Client.Generated.Models
 #else
         public string Description { get; set; }
 #endif
+        /// <summary>The directed_funds property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Tiltify.Client.Generated.Models.DirectedFunds? DirectedFunds { get; set; }
+#nullable restore
+#else
+        public global::Tiltify.Client.Generated.Models.DirectedFunds DirectedFunds { get; set; }
+#endif
         /// <summary>This is the donate url for the fact.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -203,6 +211,7 @@ namespace Tiltify.Client.Generated.Models
                 { "avatar", n => { Avatar = n.GetObjectValue<global::Tiltify.Client.Generated.Models.Image>(global::Tiltify.Client.Generated.Models.Image.CreateFromDiscriminatorValue); } },
                 { "can_publish_supporting_at", n => { CanPublishSupportingAt = n.GetStringValue(); } },
                 { "description", n => { Description = n.GetStringValue(); } },
+                { "directed_funds", n => { DirectedFunds = n.GetObjectValue<global::Tiltify.Client.Generated.Models.DirectedFunds>(global::Tiltify.Client.Generated.Models.DirectedFunds.CreateFromDiscriminatorValue); } },
                 { "donate_url", n => { DonateUrl = n.GetStringValue(); } },
                 { "end_supporting_at", n => { EndSupportingAt = n.GetStringValue(); } },
                 { "ends_at", n => { EndsAt = n.GetDateValue(); } },
@@ -239,6 +248,7 @@ namespace Tiltify.Client.Generated.Models
             writer.WriteObjectValue<global::Tiltify.Client.Generated.Models.Image>("avatar", Avatar);
             writer.WriteStringValue("can_publish_supporting_at", CanPublishSupportingAt);
             writer.WriteStringValue("description", Description);
+            writer.WriteObjectValue<global::Tiltify.Client.Generated.Models.DirectedFunds>("directed_funds", DirectedFunds);
             writer.WriteStringValue("donate_url", DonateUrl);
             writer.WriteDateValue("ends_at", EndsAt);
             writer.WriteStringValue("end_supporting_at", EndSupportingAt);

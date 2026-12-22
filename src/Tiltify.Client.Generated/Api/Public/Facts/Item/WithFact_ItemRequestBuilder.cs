@@ -10,6 +10,7 @@ using System.Threading;
 using System;
 using Tiltify.Client.Generated.Api.Public.Facts.Item.Configured_leaderboard;
 using Tiltify.Client.Generated.Api.Public.Facts.Item.Contributions;
+using Tiltify.Client.Generated.Api.Public.Facts.Item.Directed_funds;
 using Tiltify.Client.Generated.Api.Public.Facts.Item.Donation_matches;
 using Tiltify.Client.Generated.Api.Public.Facts.Item.Donations;
 using Tiltify.Client.Generated.Api.Public.Facts.Item.Donor_leaderboard;
@@ -23,6 +24,7 @@ using Tiltify.Client.Generated.Api.Public.Facts.Item.Targets;
 using Tiltify.Client.Generated.Api.Public.Facts.Item.Team_fitness_distance_leaderboard;
 using Tiltify.Client.Generated.Api.Public.Facts.Item.Team_fitness_time_leaderboard;
 using Tiltify.Client.Generated.Api.Public.Facts.Item.Team_leaderboard;
+using Tiltify.Client.Generated.Api.Public.Facts.Item.Updates;
 using Tiltify.Client.Generated.Api.Public.Facts.Item.User_fitness_distance_leaderboard;
 using Tiltify.Client.Generated.Api.Public.Facts.Item.User_fitness_time_leaderboard;
 using Tiltify.Client.Generated.Api.Public.Facts.Item.User_leaderboard;
@@ -45,6 +47,11 @@ namespace Tiltify.Client.Generated.Api.Public.Facts.Item
         public global::Tiltify.Client.Generated.Api.Public.Facts.Item.Contributions.ContributionsRequestBuilder Contributions
         {
             get => new global::Tiltify.Client.Generated.Api.Public.Facts.Item.Contributions.ContributionsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The directed_funds property</summary>
+        public global::Tiltify.Client.Generated.Api.Public.Facts.Item.Directed_funds.Directed_fundsRequestBuilder Directed_funds
+        {
+            get => new global::Tiltify.Client.Generated.Api.Public.Facts.Item.Directed_funds.Directed_fundsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The donation_matches property</summary>
         public global::Tiltify.Client.Generated.Api.Public.Facts.Item.Donation_matches.Donation_matchesRequestBuilder Donation_matches
@@ -110,6 +117,11 @@ namespace Tiltify.Client.Generated.Api.Public.Facts.Item
         public global::Tiltify.Client.Generated.Api.Public.Facts.Item.Team_leaderboard.Team_leaderboardRequestBuilder Team_leaderboard
         {
             get => new global::Tiltify.Client.Generated.Api.Public.Facts.Item.Team_leaderboard.Team_leaderboardRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The updates property</summary>
+        public global::Tiltify.Client.Generated.Api.Public.Facts.Item.Updates.UpdatesRequestBuilder Updates
+        {
+            get => new global::Tiltify.Client.Generated.Api.Public.Facts.Item.Updates.UpdatesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The user_fitness_distance_leaderboard property</summary>
         public global::Tiltify.Client.Generated.Api.Public.Facts.Item.User_fitness_distance_leaderboard.User_fitness_distance_leaderboardRequestBuilder User_fitness_distance_leaderboard

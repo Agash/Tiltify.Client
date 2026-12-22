@@ -1,8 +1,8 @@
 {
-  "descriptionHash": "AE59DC474C4B853CFFB41C40BDAAB8CD2D15E6D8307147B781230A1D6C04CA1B470E675B759E55FDE63575BCF81A7A3231B07E6FF2BC951565299339120AE5D0",
+  "descriptionHash": "16F53AFB492A09F1B9332370E8081AC172395273B23ED767D7AC387D1DCAD0286CFC96AD963895F2EA40AFD7EFB17A619E94D299051BB5FF53E2AAE26187D82D",
   "descriptionLocation": "../../tiltify-openapi.patched.json",
   "lockFileVersion": "1.0.0",
-  "kiotaVersion": "1.38.0",
+  "kiotaVersion": "1.40.0",
   "clientClassName": "TiltifyApiClient",
   "typeAccessModifier": "Public",
   "clientNamespaceName": "Tiltify.Client.Generated",

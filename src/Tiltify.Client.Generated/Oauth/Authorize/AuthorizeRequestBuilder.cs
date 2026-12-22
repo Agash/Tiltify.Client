@@ -21,7 +21,7 @@ namespace Tiltify.Client.Generated.Oauth.Authorize
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public AuthorizeRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/oauth/authorize?client_id={client_id}&redirect_uri={redirect_uri}&response_type={response_type}{&scope*}", pathParameters)
+        public AuthorizeRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/oauth/authorize?client_id={client_id}&redirect_uri={redirect_uri}&response_type={response_type}{&scope*,state*}", pathParameters)
         {
         }
         /// <summary>
@@ -29,7 +29,7 @@ namespace Tiltify.Client.Generated.Oauth.Authorize
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public AuthorizeRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/oauth/authorize?client_id={client_id}&redirect_uri={redirect_uri}&response_type={response_type}{&scope*}", rawUrl)
+        public AuthorizeRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/oauth/authorize?client_id={client_id}&redirect_uri={redirect_uri}&response_type={response_type}{&scope*,state*}", rawUrl)
         {
         }
         /// <summary>
@@ -109,6 +109,16 @@ namespace Tiltify.Client.Generated.Oauth.Authorize
             /// <summary>Scope</summary>
             [QueryParameter("scope")]
             public global::Tiltify.Client.Generated.Oauth.Authorize.GetScopeQueryParameterType? Scope { get; set; }
+            /// <summary>Opaque value returned unchanged to the `redirect_uri`</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            [QueryParameter("state")]
+            public string? State { get; set; }
+#nullable restore
+#else
+            [QueryParameter("state")]
+            public string State { get; set; }
+#endif
         }
     }
 }

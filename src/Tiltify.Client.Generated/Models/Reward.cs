@@ -42,7 +42,7 @@ namespace Tiltify.Client.Generated.Models
 #else
         public global::Tiltify.Client.Generated.Models.Money FairMarketValue { get; set; }
 #endif
-        /// <summary>If the reward is highlighted ro not</summary>
+        /// <summary>If the reward is highlighted or not</summary>
         public bool? Highlighted { get; set; }
         /// <summary>Unique Identifier for the reward.</summary>
         public Guid? Id { get; set; }
@@ -73,7 +73,7 @@ namespace Tiltify.Client.Generated.Models
         public int? QuantityRemaining { get; set; }
         /// <summary>Moment when the reward starts</summary>
         public DateTimeOffset? StartsAt { get; set; }
-        /// <summary>Moment when the milestone was last updated</summary>
+        /// <summary>Moment when the reward was last updated</summary>
         public DateTimeOffset? UpdatedAt { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Tiltify.Client.Generated.Models.Reward"/> and sets the default values.
