@@ -35,15 +35,9 @@ public sealed record TiltifyDonation
     public IReadOnlyList<TiltifyRewardClaim>? RewardClaims { get; init; }
 
     /// <summary>
-    /// Gets the single reward selected by the donor, if any.
+    /// Gets the single reward the donor chose. Tiltify replaces it with <see cref="RewardClaims"/>, and some deliveries
+    /// still carry it.
     /// </summary>
-    /// <remarks>
-    /// Deprecated by Tiltify in favour of <see cref="RewardClaims"/>.
-    /// This field may still appear in some webhook payloads for backward compatibility.
-    /// </remarks>
-    [Obsolete(
-        "Use RewardClaims instead. Tiltify deprecated single reward_id in favour of reward_claims in the v5 API."
-    )]
     [JsonPropertyName("reward_id")]
     public string? RewardId { get; init; }
 

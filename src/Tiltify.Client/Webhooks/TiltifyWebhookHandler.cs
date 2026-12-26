@@ -1,229 +1,120 @@
+using System.Globalization;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Agash.Webhook.Abstractions;
-using Tiltify.Client.Abstractions;
 using Tiltify.Client.Events;
 using Tiltify.Client.Internal;
-using Tiltify.Client.Models;
 using Tiltify.Client.Options;
 using Tiltify.Client.Serialization;
 
 namespace Tiltify.Client.Webhooks;
 
 /// <summary>
-/// Default transport-neutral implementation of <see cref="ITiltifyWebhookHandler"/>.
-/// Verifies the Tiltify webhook signature and deserializes the payload into a typed event.
+/// Reads Tiltify's v5 webhook deliveries: checks the signature and its age and turns the payload into a typed event.
+/// The handler keeps no state, so one instance serves every endpoint.
 /// </summary>
-public sealed class TiltifyWebhookHandler : ITiltifyWebhookHandler
+/// <param name="timeProvider">The clock a delivery's age is measured with.</param>
+public sealed class TiltifyWebhookHandler(TimeProvider timeProvider)
+    : WebhookHandler<TiltifyWebhookEvent, TiltifyWebhookOptions>
 {
-    private readonly TiltifyWebhookSignatureVerifier _signatureVerifier;
-    private readonly TimeProvider _time;
+    private readonly TimeProvider _time = timeProvider
+        ?? throw new ArgumentNullException(nameof(timeProvider));
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="TiltifyWebhookHandler"/>.
-    /// </summary>
-    public TiltifyWebhookHandler(
-        TiltifyWebhookSignatureVerifier signatureVerifier,
-        TimeProvider timeProvider
-    )
-    {
-        _signatureVerifier = signatureVerifier
-            ?? throw new ArgumentNullException(nameof(signatureVerifier));
-        _time = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
-    }
-
-    /// <inheritdoc />
-    public Task<WebhookHandleResult<TiltifyWebhookEvent>> HandleAsync(
+    /// <inheritdoc/>
+    protected override Task<WebhookHandleResult<TiltifyWebhookEvent>> HandleDeliveryAsync(
         WebhookRequest request,
         TiltifyWebhookOptions options,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(options);
-        ArgumentException.ThrowIfNullOrEmpty(options.SigningSecret);
-
-        cancellationToken.ThrowIfCancellationRequested();
-
-        if (!string.Equals(request.Method, "POST", StringComparison.OrdinalIgnoreCase))
-        {
-            return Task.FromResult(Failure(405, false, false, "Tiltify webhooks must use POST."));
-        }
-
-        if (!request.HasContentType("application/json"))
-        {
-            return Task.FromResult(
-                Failure(400, false, false, "Expected application/json content type.")
-            );
-        }
-
-        string? timestamp = request.GetFirstHeaderValue(
-            TiltifyWebhookSignatureVerifier.TimestampHeaderName
-        );
-        string? signature = request.GetFirstHeaderValue(
-            TiltifyWebhookSignatureVerifier.SignatureHeaderName
-        );
-
-        if (!_signatureVerifier.Verify(request.Body, timestamp, signature, options.SigningSecret))
+        string? timestamp = request.GetFirstHeaderValue(TiltifyWebhookHeaders.Timestamp);
+        if (
+            !WebhookSignature.IsBase64Hmac(
+                HashAlgorithmName.SHA256,
+                options.SigningSecret,
+                request.GetFirstHeaderValue(TiltifyWebhookHeaders.Signature),
+                Encoding.UTF8.GetBytes($"{timestamp}."),
+                request.Body
+            )
+        )
         {
             return Task.FromResult(
-                Failure(
-                    401,
-                    false,
-                    false,
-                    $"Invalid or missing Tiltify webhook signature (headers: {TiltifyWebhookSignatureVerifier.TimestampHeaderName}, {TiltifyWebhookSignatureVerifier.SignatureHeaderName})."
+                Unauthorized(
+                    $"The signature in '{TiltifyWebhookHeaders.Signature}' is missing or does not match."
                 )
             );
         }
 
-        // Tiltify asks receivers to check the timestamp is recent, so a captured delivery cannot be replayed later.
-        if (
-            options.MaxTimestampAge is { } maxAge
-            && DateTimeOffset.TryParse(
-                timestamp,
-                System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.AssumeUniversal,
-                out DateTimeOffset sentAt
-            )
-            && (_time.GetUtcNow() - sentAt).Duration() > maxAge
-        )
-        {
-            return Task.FromResult(
-                Failure(401, false, false, "Tiltify webhook timestamp is too old or in the future.")
-            );
-        }
+        // Tiltify asks receivers to refuse old deliveries, so a captured one cannot be sent again later.
+        return Task.FromResult(
+            options.MaxTimestampAge is { } maximum && !IsRecent(timestamp, maximum)
+                ? Unauthorized(
+                    $"The time in '{TiltifyWebhookHeaders.Timestamp}', '{timestamp}', is not within {maximum} of now."
+                )
+                : Read(request.Body)
+        );
+    }
 
-        TiltifyWebhookEnvelope? envelope;
+    private static WebhookHandleResult<TiltifyWebhookEvent> Unauthorized(string reason) =>
+        WebhookHandleResult.Rejected<TiltifyWebhookEvent>((int)HttpStatusCode.Unauthorized, reason);
+
+    private static WebhookHandleResult<TiltifyWebhookEvent> Read(ReadOnlyMemory<byte> body)
+    {
+        string eventType = "delivery";
         try
         {
-            envelope = JsonSerializer.Deserialize(
-                request.Body,
-                TiltifyJsonContext.Default.TiltifyWebhookEnvelope
+            TiltifyWebhookEnvelope envelope = Required(
+                JsonSerializer.Deserialize(
+                    body.Span,
+                    TiltifyJsonContext.Default.TiltifyWebhookEnvelope
+                )
+            );
+            eventType = envelope.Meta.EventType;
+            TiltifyWebhookEvent webhookEvent = EventOf(envelope);
+            return WebhookHandleResult.Accepted(
+                webhookEvent,
+                isKnownEvent: webhookEvent is not TiltifyUnknownWebhookEvent
             );
         }
         catch (JsonException ex)
         {
-            return Task.FromResult(
-                Failure(400, true, false, $"Failed to parse Tiltify webhook JSON: {ex.Message}")
+            return WebhookHandleResult.Unread<TiltifyWebhookEvent>(
+                $"The payload of '{eventType}' could not be read: {ex.Message}"
             );
         }
-
-        if (envelope is null)
-        {
-            return Task.FromResult(
-                Failure(400, true, false, "Tiltify webhook payload could not be deserialized.")
-            );
-        }
-
-        TiltifyWebhookEvent evt = MapEvent(envelope);
-        bool isKnown = evt is not TiltifyUnknownWebhookEvent;
-
-        return Task.FromResult(
-            new WebhookHandleResult<TiltifyWebhookEvent>
-            {
-                Response = WebhookResponse.Empty(200),
-                IsAuthenticated = true,
-                IsKnownEvent = isKnown,
-                Event = evt,
-                FailureReason = null,
-            }
-        );
     }
 
-    private static TiltifyWebhookEvent MapEvent(TiltifyWebhookEnvelope envelope)
-    {
-        string eventName = envelope.Meta.EventType;
-        string[] parts = eventName.Split(':');
-        bool isPrivate = parts.Length == 3 && parts[0] == "private";
-        bool isDirect = parts.Length == 3 && parts[1] == "direct";
-        switch (parts.Length == 3 ? parts[2] : string.Empty)
+    private static TiltifyWebhookEvent EventOf(TiltifyWebhookEnvelope envelope) =>
+        envelope.Meta.EventType.Split(':') switch
         {
-            case "donation_updated":
-            {
-                TiltifyDonation? donation = TryDeserialize(
-                    envelope.Data,
-                    TiltifyJsonContext.Default.TiltifyDonation
-                );
-                if (donation is null)
-                {
-                    break;
-                }
-
-                return new TiltifyDonationWebhookEvent
-                {
-                    DeliveryId = envelope.Meta.Id,
-                    EventName = eventName,
-                    GeneratedAt = envelope.Meta.GeneratedAt,
-                    Meta = envelope.Meta,
-                    Data = donation,
-                    IsDirect = isDirect,
-                    IsPrivate = isPrivate,
-                };
-            }
-
-            case "fact_updated":
-            {
-                TiltifyFact? fact = TryDeserialize(
-                    envelope.Data,
-                    TiltifyJsonContext.Default.TiltifyFact
-                );
-                if (fact is null)
-                {
-                    break;
-                }
-
-                return new TiltifyFactWebhookEvent
-                {
-                    DeliveryId = envelope.Meta.Id,
-                    EventName = eventName,
-                    GeneratedAt = envelope.Meta.GeneratedAt,
-                    Meta = envelope.Meta,
-                    Data = fact,
-                    IsDirect = isDirect,
-                    IsPrivate = isPrivate,
-                };
-            }
-
-            default:
-                break;
-        }
-
-        return new TiltifyUnknownWebhookEvent
-        {
-            DeliveryId = envelope.Meta.Id,
-            EventName = eventName,
-            GeneratedAt = envelope.Meta.GeneratedAt,
-            Meta = envelope.Meta,
-            RawData = envelope.Data.Clone(),
+            [_, _, "donation_updated"] => new TiltifyDonationWebhookEvent(
+                envelope.Meta,
+                DataOf(envelope, TiltifyJsonContext.Default.TiltifyDonation)
+            ),
+            [_, _, "fact_updated"] => new TiltifyFactWebhookEvent(
+                envelope.Meta,
+                DataOf(envelope, TiltifyJsonContext.Default.TiltifyFact)
+            ),
+            _ => new TiltifyUnknownWebhookEvent(envelope.Meta, envelope.Data),
         };
-    }
 
-    private static T? TryDeserialize<T>(JsonElement element, JsonTypeInfo<T> typeInfo)
-    {
-        try
-        {
-            return element.Deserialize(typeInfo);
-        }
-        catch (JsonException)
-        {
-            return default;
-        }
-    }
+    private static T DataOf<T>(TiltifyWebhookEnvelope envelope, JsonTypeInfo<T> typeInfo)
+        where T : class => Required(envelope.Data.Deserialize(typeInfo));
 
-    private static WebhookHandleResult<TiltifyWebhookEvent> Failure(
-        int statusCode,
-        bool isAuthenticated,
-        bool isKnownEvent,
-        string reason
-    )
-    {
-        return new()
-        {
-            Response = WebhookResponse.Empty(statusCode),
-            IsAuthenticated = isAuthenticated,
-            IsKnownEvent = isKnownEvent,
-            Event = null,
-            FailureReason = reason,
-        };
-    }
+    private static T Required<T>(T? value)
+        where T : class => value ?? throw new JsonException("It is null.");
+
+    private bool IsRecent(string? timestamp, TimeSpan maximum) =>
+        DateTimeOffset.TryParse(
+            timestamp,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal,
+            out DateTimeOffset sentAt
+        )
+        && (_time.GetUtcNow() - sentAt).Duration() <= maximum;
 }

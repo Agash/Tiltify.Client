@@ -1,13 +1,10 @@
 using System.Text.Json;
+using Tiltify.Client.Models;
 
 namespace Tiltify.Client.Events;
 
-/// <summary>
-/// Represents a Tiltify webhook event with an unrecognized or unmapped event type.
-/// The raw data payload is preserved for caller-side handling.
-/// </summary>
-public sealed record TiltifyUnknownWebhookEvent : TiltifyWebhookEvent
-{
-    /// <summary>Gets the raw JSON data element from the webhook payload.</summary>
-    public JsonElement RawData { get; init; }
-}
+/// <summary>An event of a type this library does not know.</summary>
+/// <param name="Meta">The delivery's <c>meta</c> block.</param>
+/// <param name="RawData">The delivery's <c>data</c>.</param>
+public sealed record TiltifyUnknownWebhookEvent(TiltifyWebhookMeta Meta, JsonElement RawData)
+    : TiltifyWebhookEvent(Meta);

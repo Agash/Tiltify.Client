@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,12 +10,10 @@ namespace Tiltify.Client.Tests.Api;
 
 /// <summary>The client factory as an app composes it: AddTiltifyClient with the HTTP client's primary handler swapped.</summary>
 [TestClass]
-public sealed class TiltifyClientFactoryTests
+public sealed class TiltifyClientFactoryTests(TestContext testContext)
 {
-    private static readonly TiltifyCredentials Alpha = new("alpha", "alpha-secret");
-    private static readonly TiltifyCredentials Beta = new("beta", "beta-secret");
-
-    public TestContext TestContext { get; set; } = null!;
+    private static readonly TiltifyCredentials _alpha = new("alpha", "alpha-secret");
+    private static readonly TiltifyCredentials _beta = new("beta", "beta-secret");
 
     [TestMethod]
     public async Task CreateApiClient_AuthenticatesAsTheGivenCredentials()
@@ -22,16 +21,16 @@ public sealed class TiltifyClientFactoryTests
         using Composition app = new();
 
         _ = await app
-            .Factory.CreateApiClient(Alpha)
+            .Factory.CreateApiClient(_alpha)
             .Api.Public.Campaigns["camp-1"]
-            .Polls.GetAsync(cancellationToken: TestContext.CancellationToken);
+            .Polls.GetAsync(cancellationToken: testContext.CancellationToken);
         _ = await app
-            .Factory.CreateApiClient(Beta)
+            .Factory.CreateApiClient(_beta)
             .Api.Public.Campaigns["camp-1"]
-            .Polls.GetAsync(cancellationToken: TestContext.CancellationToken);
+            .Polls.GetAsync(cancellationToken: testContext.CancellationToken);
 
-        CollectionAssert.AreEqual(
-            new[] { "Bearer alpha-1 alpha", "Bearer beta-1 beta" },
+        Assert.AreSequenceEqual(
+            ["Bearer alpha-1 alpha", "Bearer beta-1 beta"],
             app.Tiltify.ApiCalls
         );
     }
@@ -41,14 +40,14 @@ public sealed class TiltifyClientFactoryTests
     {
         using Composition app = new();
 
-        await app.ReadPollsAsync(Alpha, TestContext.CancellationToken);
+        await app.ReadPollsAsync(_alpha, testContext.CancellationToken);
         app.Time.Advance(TimeSpan.FromSeconds(7200 - 61));
-        await app.ReadPollsAsync(Alpha, TestContext.CancellationToken);
+        await app.ReadPollsAsync(_alpha, testContext.CancellationToken);
         app.Time.Advance(TimeSpan.FromSeconds(2));
-        await app.ReadPollsAsync(Alpha, TestContext.CancellationToken);
+        await app.ReadPollsAsync(_alpha, testContext.CancellationToken);
 
-        CollectionAssert.AreEqual(
-            new[] { "Bearer alpha-1 alpha", "Bearer alpha-1 alpha", "Bearer alpha-2 alpha" },
+        Assert.AreSequenceEqual(
+            ["Bearer alpha-1 alpha", "Bearer alpha-1 alpha", "Bearer alpha-2 alpha"],
             app.Tiltify.ApiCalls
         );
     }
@@ -58,25 +57,54 @@ public sealed class TiltifyClientFactoryTests
     {
         using Composition app = new();
 
-        await app.ReadPollsAsync(Alpha, TestContext.CancellationToken);
+        await app.ReadPollsAsync(_alpha, testContext.CancellationToken);
         await app.ReadPollsAsync(
-            Alpha with
-            {
-                ClientSecret = "rotated",
-            },
-            TestContext.CancellationToken
+            new TiltifyCredentials("alpha", "rotated"),
+            testContext.CancellationToken
         );
 
-        CollectionAssert.AreEqual(
-            new[] { "Bearer alpha-1 alpha", "Bearer alpha-2 alpha" },
+        Assert.AreSequenceEqual(
+            ["Bearer alpha-1 alpha", "Bearer alpha-2 alpha"],
             app.Tiltify.ApiCalls
         );
     }
 
     [TestMethod]
+    public async Task EachApi_AsksForATokenOfItsScope()
+    {
+        using Composition app = new();
+
+        await app.ReadPollsAsync(_alpha, testContext.CancellationToken);
+        _ = await app
+            .Factory.CreateCauseApiClient(_alpha)
+            .Api.Cause.Current.GetAsync(cancellationToken: testContext.CancellationToken);
+        await app.ReadPollsAsync(_alpha, testContext.CancellationToken);
+
+        Assert.AreSequenceEqual(["public", "cause"], app.Tiltify.Scopes);
+        Assert.AreSequenceEqual(
+            ["Bearer alpha-1 alpha", "Bearer alpha-2 alpha", "Bearer alpha-1 alpha"],
+            app.Tiltify.ApiCalls
+        );
+    }
+
+    [TestMethod]
+    public async Task CreateApiClient_ForAUser_SendsTheUsersToken()
+    {
+        using Composition app = new();
+
+        await app.ReadPollsAsync(
+            new TiltifyUserAccess("alpha", static _ => ValueTask.FromResult("user-token")),
+            testContext.CancellationToken
+        );
+
+        Assert.AreSequenceEqual(["Bearer user-token alpha"], app.Tiltify.ApiCalls);
+        Assert.IsEmpty(app.Tiltify.Scopes);
+    }
+
+    [TestMethod]
     public void Credentials_ToStringOmitsTheSecret()
     {
-        Assert.DoesNotContain("alpha-secret", Alpha.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("alpha-secret", _alpha.ToString(), StringComparison.Ordinal);
     }
 
     private sealed class Composition : IDisposable
@@ -88,10 +116,8 @@ public sealed class TiltifyClientFactoryTests
             ServiceCollection services = new();
             _ = services.AddSingleton<TimeProvider>(Time);
             _ = services.AddTiltifyClient(static options =>
-            {
-                options.BaseUrl = "https://tiltify.test";
-                options.TokenEndpoint = "https://tiltify.test/oauth/token";
-            });
+                options.BaseUrl = new Uri("https://tiltify.test")
+            );
             _ = services
                 .AddHttpClient(TiltifyClientFactory.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => Tiltify);
@@ -105,9 +131,9 @@ public sealed class TiltifyClientFactoryTests
 
         public ITiltifyClientFactory Factory { get; }
 
-        public async Task ReadPollsAsync(TiltifyCredentials credentials, CancellationToken ct) =>
+        public async Task ReadPollsAsync(TiltifyAccess access, CancellationToken ct) =>
             _ = await Factory
-                .CreateApiClient(credentials)
+                .CreateApiClient(access)
                 .Api.Public.Campaigns["camp-1"]
                 .Polls.GetAsync(cancellationToken: ct);
 
@@ -126,30 +152,37 @@ public sealed class TiltifyClientFactoryTests
     /// <summary>Issues numbered tokens per client ID and records each API call's token and Client-Id.</summary>
     private sealed class StubTiltify : HttpMessageHandler
     {
-        private readonly Dictionary<string, int> _issued = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, int> _issued = [with(StringComparer.Ordinal)];
 
         public List<string> ApiCalls { get; } = [];
+
+        public List<string> Scopes { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken
         )
         {
-            if (request.RequestUri!.AbsolutePath == "/oauth/token")
+            if (request is { RequestUri.AbsolutePath: "/oauth/token", Content: { } content })
             {
-                string form = await request.Content!.ReadAsStringAsync(cancellationToken);
-                string clientId = form.Split('&')
-                    .Single(static pair => pair.StartsWith("client_id=", StringComparison.Ordinal))[
-                    "client_id=".Length..
-                ];
+                string form = await content.ReadAsStringAsync(cancellationToken);
+                var fields = form.Split('&')
+                    .Select(static pair => pair.Split('=', 2))
+                    .ToDictionary(
+                        static pair => pair[0],
+                        static pair => Uri.UnescapeDataString(pair[1]),
+                        StringComparer.Ordinal
+                    );
+                string clientId = fields["client_id"];
+                Scopes.Add(fields["scope"]);
                 int number = _issued[clientId] = _issued.GetValueOrDefault(clientId) + 1;
                 return Json(
-                    $$"""{ "access_token": "{{clientId}}-{{number}}", "token_type": "bearer", "expires_in": 7200 }"""
+                    $$"""{ "access_token": "{{clientId}}-{{number.ToString(CultureInfo.InvariantCulture)}}", "token_type": "bearer", "expires_in": 7200 }"""
                 );
             }
 
             ApiCalls.Add(
-                $"{request.Headers.Authorization} {request.Headers.GetValues("Client-Id").Single()}"
+                $"{request.Headers.Authorization?.ToString()} {request.Headers.GetValues("Client-Id").Single()}"
             );
             return Json("""{ "data": [], "metadata": { "limit": 10 } }""");
         }

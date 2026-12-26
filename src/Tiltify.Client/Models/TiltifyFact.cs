@@ -57,11 +57,11 @@ public sealed record TiltifyFact
 
     /// <summary>Gets the fundraiser-facing public URL for this campaign.</summary>
     [JsonPropertyName("fact_url")]
-    public string? FactUrl { get; init; }
+    public Uri? FactUrl { get; init; }
 
     /// <summary>Gets the direct donation URL for this campaign.</summary>
     [JsonPropertyName("donate_url")]
-    public string? DonateUrl { get; init; }
+    public Uri? DonateUrl { get; init; }
 
     /// <summary>Gets the ID of the parent cause this campaign belongs to.</summary>
     [JsonPropertyName("cause_id")]

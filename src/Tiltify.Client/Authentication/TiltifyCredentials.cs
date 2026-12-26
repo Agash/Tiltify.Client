@@ -1,18 +1,26 @@
-using System.Text;
-
 namespace Tiltify.Client.Authentication;
 
 /// <summary>
-/// A Tiltify application's OAuth client credentials. One application can read any public campaign; an app serving
-/// several accounts passes each account's credentials to <see cref="Abstractions.ITiltifyClientFactory.CreateApiClient"/>.
+/// A Tiltify application's OAuth client credentials. One application can read any public campaign. The factory gets
+/// and renews the access tokens.
 /// </summary>
-/// <param name="ClientId">The application's client ID.</param>
-/// <param name="ClientSecret">The application's client secret; never printed by <see cref="ToString"/>.</param>
-public sealed record TiltifyCredentials(string ClientId, string ClientSecret)
+public sealed record TiltifyCredentials : TiltifyAccess
 {
-    private bool PrintMembers(StringBuilder builder)
+    /// <summary>Initializes a new instance of the <see cref="TiltifyCredentials"/> class.</summary>
+    /// <param name="clientId">The application's client ID.</param>
+    /// <param name="clientSecret">The application's client secret.</param>
+    public TiltifyCredentials(string clientId, string clientSecret)
+        : base(clientId)
     {
-        _ = builder.Append("ClientId = ").Append(ClientId);
-        return true;
+        ArgumentException.ThrowIfNullOrWhiteSpace(clientSecret);
+        ClientSecret = clientSecret;
     }
+
+    /// <summary>Gets the application's client secret.</summary>
+    public string ClientSecret { get; }
+
+    /// <summary>Returns the credentials without the secret.</summary>
+    /// <returns>The client ID.</returns>
+    public override string ToString() =>
+        $"{nameof(TiltifyCredentials)} {{ ClientId = {ClientId} }}";
 }

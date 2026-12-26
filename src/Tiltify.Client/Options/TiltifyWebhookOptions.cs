@@ -1,22 +1,14 @@
 namespace Tiltify.Client.Options;
 
-/// <summary>
-/// Configuration options for Tiltify webhook handling.
-/// </summary>
+/// <summary>How the deliveries of one webhook endpoint are verified.</summary>
 public sealed class TiltifyWebhookOptions
 {
-    /// <summary>
-    /// Gets or sets the webhook signing secret configured in the Tiltify dashboard.
-    /// </summary>
-    /// <remarks>
-    /// Used to verify the <c>X-Tiltify-Signature</c> header on inbound webhook deliveries.
-    /// The signed string is <c>{X-Tiltify-Timestamp}.{rawBody}</c>, HMAC-SHA256, Base64-encoded.
-    /// </remarks>
-    public string SigningSecret { get; set; } = string.Empty;
+    /// <summary>Gets the endpoint's signing secret from the Tiltify dashboard.</summary>
+    public required string SigningSecret { get; init; }
 
     /// <summary>
-    /// How far the <c>X-Tiltify-Timestamp</c> may be from now before a delivery is refused as a replay. Tiltify's
-    /// docs say within the last minute; the default allows for clock skew and slow delivery. Null turns the check off.
+    /// Gets how far a delivery's timestamp may be from now before it is refused as a replay. Tiltify's documentation
+    /// says within the last minute; the default allows for clock skew and slow delivery. Null turns the check off.
     /// </summary>
-    public TimeSpan? MaxTimestampAge { get; set; } = TimeSpan.FromMinutes(5);
+    public TimeSpan? MaxTimestampAge { get; init; } = TimeSpan.FromMinutes(5);
 }

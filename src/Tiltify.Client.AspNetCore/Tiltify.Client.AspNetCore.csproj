@@ -1,38 +1,21 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
     <IsAotCompatible>true</IsAotCompatible>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>
     <PackageId>Tiltify.Client.AspNetCore</PackageId>
     <Title>Tiltify.Client.AspNetCore</Title>
-    <Authors>Agash</Authors>
-    <Company>Agash</Company>
     <Description>ASP.NET Core adapter package for Tiltify.Client.</Description>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <RepositoryType>git</RepositoryType>
-    <MinVerTagPrefix>v</MinVerTagPrefix>
-    <EmbedUntrackedSources>true</EmbedUntrackedSources>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Tiltify.Client\Tiltify.Client.csproj" />
+    <ProjectReference Include="../Tiltify.Client/Tiltify.Client.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference
-      Include="$(WebhookAbstractionsProject)"
-      Condition="'$(UseLocalWebhookAbstractions)' == 'true'"
-    />
-    <PackageReference
-      Include="Agash.Webhook.Abstractions"
-      Condition="'$(UseLocalWebhookAbstractions)' != 'true'"
-    />
-    <PackageReference Include="MinVer" PrivateAssets="all" />
+    <PackageReference Include="Agash.Webhook.AspNetCore" />
     <PackageReference Include="DotNet.ReproducibleBuilds" PrivateAssets="all" />
+    <PackageReference Include="MinVer" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

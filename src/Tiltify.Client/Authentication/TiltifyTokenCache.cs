@@ -1,46 +1,38 @@
 using System.Collections.Concurrent;
-using System.Net.Http.Json;
-using Tiltify.Client.Internal;
 using Tiltify.Client.Options;
 using Tiltify.Client.Serialization;
 
 namespace Tiltify.Client.Authentication;
 
 /// <summary>
-/// Client-credentials access tokens, one per client ID, fetched on first use and refreshed shortly before they expire.
+/// Client-credentials access tokens, one per client ID and scope, fetched on first use and refreshed shortly before they expire.
 /// A changed secret for a client ID replaces its token.
 /// </summary>
-internal sealed class TiltifyTokenCache : IDisposable
+internal sealed class TiltifyTokenCache(
+    IHttpClientFactory httpClients,
+    TiltifyClientOptions options,
+    TimeProvider time
+) : IDisposable
 {
-    private readonly ConcurrentDictionary<string, Slot> _slots = new(StringComparer.Ordinal);
-    private readonly IHttpClientFactory _httpClients;
-    private readonly TiltifyClientOptions _options;
-    private readonly TimeProvider _time;
-
-    public TiltifyTokenCache(
-        IHttpClientFactory httpClients,
-        TiltifyClientOptions options,
-        TimeProvider time
-    )
-    {
-        _httpClients = httpClients;
-        _options = options;
-        _time = time;
-    }
+    private readonly ConcurrentDictionary<(string ClientId, string Scope), Slot> _slots = new();
 
     public async Task<string> GetTokenAsync(
         TiltifyCredentials credentials,
+        string scope,
         CancellationToken cancellationToken
     )
     {
         Slot slot = _slots.AddOrUpdate(
-            credentials.ClientId,
+            (credentials.ClientId, scope),
             static (_, secret) => new Slot(secret),
-            static (_, existing, secret) => existing.Secret == secret ? existing : new Slot(secret),
+            static (_, existing, secret) =>
+                string.Equals(existing.Secret, secret, StringComparison.Ordinal)
+                    ? existing
+                    : new Slot(secret),
             credentials.ClientSecret
         );
 
-        if (slot.TryGetFresh(_time.GetUtcNow() + _options.TokenRefreshBuffer) is { } cached)
+        if (slot.TryGetFresh(time.GetUtcNow() + options.TokenRefreshBuffer) is { } cached)
         {
             return cached;
         }
@@ -48,14 +40,14 @@ internal sealed class TiltifyTokenCache : IDisposable
         await slot.Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (slot.TryGetFresh(_time.GetUtcNow() + _options.TokenRefreshBuffer) is { } refreshed)
+            if (slot.TryGetFresh(time.GetUtcNow() + options.TokenRefreshBuffer) is { } refreshed)
             {
                 return refreshed;
             }
 
-            TiltifyTokenResponse token = await FetchAsync(credentials, cancellationToken)
+            TiltifyToken token = await FetchAsync(credentials, scope, cancellationToken)
                 .ConfigureAwait(false);
-            slot.Set(token.AccessToken, _time.GetUtcNow().AddSeconds(token.ExpiresIn));
+            slot.Set(token.AccessToken, time.GetUtcNow().AddSeconds(token.ExpiresInSeconds));
             return token.AccessToken;
         }
         finally
@@ -72,31 +64,32 @@ internal sealed class TiltifyTokenCache : IDisposable
         }
     }
 
-    private async Task<TiltifyTokenResponse> FetchAsync(
+    private async Task<TiltifyToken> FetchAsync(
         TiltifyCredentials credentials,
+        string scope,
         CancellationToken cancellationToken
     )
     {
-        using HttpRequestMessage request = new(HttpMethod.Post, _options.TokenEndpoint)
+        using HttpRequestMessage request = new(
+            HttpMethod.Post,
+            new Uri(options.BaseUrl, "/oauth/token")
+        )
         {
             Content = new FormUrlEncodedContent([
                 new KeyValuePair<string, string>("client_id", credentials.ClientId),
                 new KeyValuePair<string, string>("client_secret", credentials.ClientSecret),
                 new KeyValuePair<string, string>("grant_type", "client_credentials"),
-                new KeyValuePair<string, string>("scope", _options.Scope),
+                new KeyValuePair<string, string>("scope", scope),
             ]),
         };
 
-        HttpClient http = _httpClients.CreateClient(TiltifyClientFactory.HttpClientName);
+        HttpClient http = httpClients.CreateClient(TiltifyClientFactory.HttpClientName);
         using HttpResponseMessage response = await http.SendAsync(request, cancellationToken)
             .ConfigureAwait(false);
         _ = response.EnsureSuccessStatusCode();
 
-        TiltifyTokenResponse? token = await response
-            .Content.ReadFromJsonAsync(
-                TiltifyJsonContext.Default.TiltifyTokenResponse,
-                cancellationToken
-            )
+        TiltifyToken? token = await response
+            .Content.ReadFromJsonAsync(TiltifyJsonContext.Default.TiltifyToken, cancellationToken)
             .ConfigureAwait(false);
         return token is { AccessToken.Length: > 0 }
             ? token

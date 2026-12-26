@@ -3,6 +3,8 @@ using System.Text;
 using Microsoft.Kiota.Abstractions.Authentication;
 using Microsoft.Kiota.Http.HttpClientLibrary;
 using Tiltify.Client.Generated;
+using Tiltify.Client.Generated.Api.Public.Campaigns.Item.Milestones;
+using Tiltify.Client.Generated.Api.Public.Campaigns.Item.Polls;
 using Tiltify.Client.Generated.Models;
 
 namespace Tiltify.Client.Tests.Api;
@@ -12,10 +14,8 @@ namespace Tiltify.Client.Tests.Api;
 /// scripts/patch-openapi.cs, which types them before generation.
 /// </summary>
 [TestClass]
-public sealed class GeneratedListResponseTests
+public sealed class GeneratedListResponseTests(TestContext testContext)
 {
-    public TestContext TestContext { get; set; } = null!;
-
     [TestMethod]
     public async Task Polls_ReadOptionsAndAmounts()
     {
@@ -28,33 +28,39 @@ public sealed class GeneratedListResponseTests
             """
         );
 
-        var page = await Client(handler)
+        PollsGetResponse? page = await Client(handler)
             .Api.Public.Campaigns["camp-1"]
-            .Polls.GetAsync(cancellationToken: TestContext.CancellationToken);
+            .Polls.GetAsync(cancellationToken: testContext.CancellationToken);
 
-        Poll poll = page!.Data!.Single();
+        Poll poll = Single(page?.Data);
         Assert.AreEqual("by Country", poll.Name);
-        Assert.AreEqual("Japan", poll.Options!.Single().Name);
-        Assert.AreEqual("100.00", poll.Options!.Single().AmountRaised!.Value);
-        Assert.AreEqual(10, page.Metadata!.Limit);
+        PollOption option = Single(poll.Options);
+        Assert.AreEqual("Japan", option.Name);
+        Assert.IsNotNull(option.AmountRaised);
+        Assert.AreEqual("100.00", option.AmountRaised.Value);
+        double? limit = page?.Metadata?.Limit;
+        Assert.AreEqual(10, limit);
     }
 
     [TestMethod]
-    public async Task Targets_ReadAmountRaised()
+    public async Task Milestones_ReadTheAmount()
     {
         using StubHandler handler = new(
             """
-            { "data": [ { "id": "1b8e3f0a-2c4d-4e5f-8a9b-0c1d2e3f4a5b", "name": "Reach Osaka", "active": true,
-              "amount": { "value": "1000.00", "currency": "USD" }, "amount_raised": { "value": "400.00", "currency": "USD" } } ] }
+            { "data": [ { "id": "1b8e3f0a-2c4d-4e5f-8a9b-0c1d2e3f4a5b", "name": "Reach Osaka", "active": true, "amount": { "value": "1000.00", "currency": "USD" } } ] }
             """
         );
 
-        var page = await Client(handler)
+        MilestonesGetResponse? page = await Client(handler)
             .Api.Public.Campaigns["camp-1"]
-            .Targets.GetAsync(cancellationToken: TestContext.CancellationToken);
+            .Milestones.GetAsync(cancellationToken: testContext.CancellationToken);
 
-        Assert.AreEqual("400.00", page!.Data!.Single().AmountRaised!.Value);
+        Milestone milestone = Single(page?.Data);
+        Assert.IsNotNull(milestone.Amount);
+        Assert.AreEqual("1000.00", milestone.Amount.Value);
     }
+
+    private static T Single<T>(IEnumerable<T>? items) => Assert.ContainsSingle(items ?? []);
 
     private static TiltifyApiClient Client(StubHandler handler)
     {

@@ -1,36 +1,19 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
     <IsAotCompatible>true</IsAotCompatible>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>
     <PackageId>Tiltify.Client</PackageId>
     <Title>Tiltify.Client</Title>
-    <Authors>Agash</Authors>
-    <Company>Agash</Company>
     <Description>Typed .NET client library for the Tiltify v5 API and webhooks.</Description>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <RepositoryType>git</RepositoryType>
-    <MinVerTagPrefix>v</MinVerTagPrefix>
-    <EmbedUntrackedSources>true</EmbedUntrackedSources>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Tiltify.Client.Generated\Tiltify.Client.Generated.csproj" />
+    <ProjectReference Include="../Tiltify.Client.Generated/Tiltify.Client.Generated.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference
-      Include="$(WebhookAbstractionsProject)"
-      Condition="'$(UseLocalWebhookAbstractions)' == 'true'"
-    />
-    <PackageReference
-      Include="Agash.Webhook.Abstractions"
-      Condition="'$(UseLocalWebhookAbstractions)' != 'true'"
-    />
+    <PackageReference Include="Agash.Webhook.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="Microsoft.Extensions.Options" />
     <PackageReference Include="Microsoft.Kiota.Abstractions" />
@@ -39,12 +22,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="DotNet.ReproducibleBuilds" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Kiota.Serialization.Form" />
     <PackageReference Include="Microsoft.Kiota.Serialization.Multipart" />
     <PackageReference Include="Microsoft.Kiota.Serialization.Text" />
     <PackageReference Include="MinVer" PrivateAssets="all" />
-    <PackageReference Include="DotNet.ReproducibleBuilds" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <!-- The .NET 11 SDK adds this implicit using for net11.0 targets. Declaring it here gives net10.0

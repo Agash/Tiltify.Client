@@ -4,16 +4,14 @@ using Tiltify.Client.Models;
 
 namespace Tiltify.Client.Internal;
 
-/// <summary>
-/// Represents the raw Tiltify v5 webhook payload envelope before type-specific deserialization.
-/// </summary>
-internal sealed class TiltifyWebhookEnvelope
+/// <summary>A delivery's body; <see cref="Meta"/> says what <see cref="Data"/> is.</summary>
+internal sealed record TiltifyWebhookEnvelope
 {
-    /// <summary>Gets the webhook metadata.</summary>
+    /// <summary>Gets what the delivery is.</summary>
     [JsonPropertyName("meta")]
-    public TiltifyWebhookMeta Meta { get; init; } = new();
+    public required TiltifyWebhookMeta Meta { get; init; }
 
-    /// <summary>Gets the raw data element for type-specific deserialization.</summary>
+    /// <summary>Gets what the event is about.</summary>
     [JsonPropertyName("data")]
-    public JsonElement Data { get; init; }
+    public required JsonElement Data { get; init; }
 }

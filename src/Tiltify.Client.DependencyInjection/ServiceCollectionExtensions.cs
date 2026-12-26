@@ -1,8 +1,10 @@
+using Agash.Webhook.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Microsoft.Kiota.Http.HttpClientLibrary;
 using Tiltify.Client.Abstractions;
+using Tiltify.Client.Events;
 using Tiltify.Client.Options;
 using Tiltify.Client.Webhooks;
 
@@ -38,7 +40,7 @@ public static class ServiceCollectionExtensions
                 static (handlers, _) =>
                 {
                     foreach (
-                        System.Net.Http.DelegatingHandler handler in KiotaClientFactory.CreateDefaultHandlers()
+                        DelegatingHandler handler in KiotaClientFactory.CreateDefaultHandlers()
                     )
                     {
                         handlers.Add(handler);
@@ -48,8 +50,10 @@ public static class ServiceCollectionExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ITiltifyClientFactory, TiltifyClientFactory>();
-        services.TryAddSingleton<TiltifyWebhookSignatureVerifier>();
-        services.TryAddSingleton<ITiltifyWebhookHandler, TiltifyWebhookHandler>();
+        services.TryAddSingleton<
+            IWebhookHandler<TiltifyWebhookEvent, TiltifyWebhookOptions>,
+            TiltifyWebhookHandler
+        >();
         return services;
     }
 }

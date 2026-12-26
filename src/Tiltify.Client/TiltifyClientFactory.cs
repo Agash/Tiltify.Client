@@ -3,12 +3,14 @@ using Microsoft.Kiota.Http.HttpClientLibrary;
 using Tiltify.Client.Abstractions;
 using Tiltify.Client.Authentication;
 using Tiltify.Client.Generated;
+using Tiltify.Client.Generated.Cause;
+using Tiltify.Client.Generated.Private;
 using Tiltify.Client.Options;
 
 namespace Tiltify.Client;
 
 /// <summary>
-/// Creates <see cref="TiltifyApiClient"/> instances for any number of credential sets. Every request, token and API,
+/// Creates API clients for any number of applications and users. Every request, token and API,
 /// goes through the <see cref="HttpClientName"/> client from <see cref="IHttpClientFactory"/>, which
 /// <c>AddTiltifyClient</c> configures with Kiota's middleware.
 /// </summary>
@@ -21,7 +23,10 @@ public sealed class TiltifyClientFactory : ITiltifyClientFactory, IDisposable
     private readonly TiltifyClientOptions _options;
     private readonly TiltifyTokenCache _tokens;
 
-    /// <summary>Initializes a new instance of <see cref="TiltifyClientFactory"/>.</summary>
+    /// <summary>Initializes a new instance of the <see cref="TiltifyClientFactory"/> class.</summary>
+    /// <param name="httpClients">Creates the <see cref="HttpClientName"/> clients.</param>
+    /// <param name="options">Where Tiltify is.</param>
+    /// <param name="timeProvider">The clock token lifetimes are measured with.</param>
     public TiltifyClientFactory(
         IHttpClientFactory httpClients,
         IOptions<TiltifyClientOptions> options,
@@ -36,23 +41,30 @@ public sealed class TiltifyClientFactory : ITiltifyClientFactory, IDisposable
         _tokens = new TiltifyTokenCache(httpClients, _options, timeProvider);
     }
 
-    /// <inheritdoc />
-    public TiltifyApiClient CreateApiClient(TiltifyCredentials credentials)
-    {
-        ArgumentNullException.ThrowIfNull(credentials);
-        ArgumentException.ThrowIfNullOrWhiteSpace(credentials.ClientId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(credentials.ClientSecret);
+    /// <inheritdoc/>
+    public TiltifyApiClient CreateApiClient(TiltifyAccess access) =>
+        new(Adapter(access, TiltifyScopes.Public));
 
-        HttpClientRequestAdapter adapter = new(
-            new TiltifyAuthenticationProvider(_tokens, credentials),
+    /// <inheritdoc/>
+    public TiltifyPrivateApiClient CreatePrivateApiClient(TiltifyAccess access) =>
+        new(Adapter(access, TiltifyScopes.WebhooksWrite));
+
+    /// <inheritdoc/>
+    public TiltifyCauseApiClient CreateCauseApiClient(TiltifyAccess access) =>
+        new(Adapter(access, TiltifyScopes.Cause));
+
+    /// <inheritdoc/>
+    public void Dispose() => _tokens.Dispose();
+
+    private HttpClientRequestAdapter Adapter(TiltifyAccess access, string scope)
+    {
+        ArgumentNullException.ThrowIfNull(access);
+        return new HttpClientRequestAdapter(
+            new TiltifyAuthenticationProvider(_tokens, access, scope),
             httpClient: _httpClients.CreateClient(HttpClientName)
         )
         {
-            BaseUrl = _options.BaseUrl,
+            BaseUrl = _options.BaseUrl.OriginalString.TrimEnd('/'),
         };
-        return new TiltifyApiClient(adapter);
     }
-
-    /// <inheritdoc />
-    public void Dispose() => _tokens.Dispose();
 }

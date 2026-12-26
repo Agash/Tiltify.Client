@@ -3,27 +3,16 @@
     <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
     <!-- The frameworks run at the same time, so each writes its coverage report to its own directory. -->
     <TestingPlatformCommandLineArguments>--results-directory $(MSBuildProjectDirectory)/TestResults/$(TargetFramework)</TestingPlatformCommandLineArguments>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <IsPackable>false</IsPackable>
-    <IsTestProject>true</IsTestProject>
-    <OutputType>Exe</OutputType>
-    <EnableMSTestRunner>true</EnableMSTestRunner>
     <!-- Cosmetic style/naming rules inappropriate for test code (underscore naming, no Async suffix, etc.). -->
-    <!-- CS1591: public test classes carry no XML docs. CA1707/IDE1006 cover test naming,
-         CA1515 fires only because OutputType=Exe, CA2007 is noise in test bodies. -->
-    <NoWarn>$(NoWarn);CA1707;CS1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Tiltify.Client\Tiltify.Client.csproj" />
-    <ProjectReference Include="..\..\src\Tiltify.Client.DependencyInjection\Tiltify.Client.DependencyInjection.csproj" />
+    <ProjectReference Include="../../src/Tiltify.Client/Tiltify.Client.csproj" />
+    <ProjectReference Include="../../src/Tiltify.Client.DependencyInjection/Tiltify.Client.DependencyInjection.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="MSTest" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="MSTest" />
   </ItemGroup>
 </Project>
