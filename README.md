@@ -1,72 +1,77 @@
 # Tiltify.Client
 
 [![NuGet](https://img.shields.io/nuget/v/Tiltify.Client.svg?include_prereleases)](https://www.nuget.org/packages/Tiltify.Client/)
-[![CI](https://github.com/Agash/Tiltify.Client/actions/workflows/build.yml/badge.svg)](https://github.com/Agash/Tiltify.Client/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.txt)
 
-A modern, async-first .NET 11 client library for the [Tiltify v5 API](https://v5api.tiltify.com), featuring:
+The [Tiltify v5 API](https://developers.tiltify.com/) and its webhooks for .NET.
 
-- **Kiota-generated** typed REST client from the official OpenAPI spec
-- **OAuth client credentials** per call, with tokens cached per client and refreshed before expiry
-- **Webhook signature verification** (HMAC-SHA256 + Base64 using `Agash.Webhook.Abstractions`)
-- **Typed webhook event models** for donations, facts/milestones, and more
-- **Dependency injection** extensions for easy registration
-- **Native AOT** compatible
+| Package | Holds |
+| --- | --- |
+| `Tiltify.Client` | Sign-in, the client factory, the webhook handler and its events. |
+| `Tiltify.Client.Generated` | The clients of the public, private and cause APIs, generated from Tiltify's contracts. |
+| `Tiltify.Client.AspNetCore` | `MapTiltifyWebhook` for ASP.NET Core. |
+| `Tiltify.Client.DependencyInjection` | `AddTiltifyClient` for the service collection. |
 
-## Packages
+All run on .NET 11 and .NET 10 and are ready for Native AOT.
 
-| Package | Description |
-|---|---|
-| `Tiltify.Client` | Core client, auth, webhook handler and models |
-| `Tiltify.Client.Generated` | Kiota-generated REST client |
-| `Tiltify.Client.DependencyInjection` | DI registration helpers |
-| `Tiltify.Client.AspNetCore` | ASP.NET Core middleware and endpoint helpers for webhook ingestion |
-
-## Quick Start
+## Call the APIs
 
 ```csharp
-// Register services
-services.AddTiltifyClient();
+builder.Services.AddTiltifyClient();
 
-// Create a client for an application's credentials; tokens are cached per client ID
-var factory = serviceProvider.GetRequiredService<ITiltifyClientFactory>();
-var client = factory.CreateApiClient(new TiltifyCredentials("your-client-id", "your-client-secret"));
-var polls = await client.Api.Public.Campaigns["campaign-id"].Polls.GetAsync();
-foreach (Poll poll in polls?.Data ?? [])
+ITiltifyClientFactory factory = app.Services.GetRequiredService<ITiltifyClientFactory>();
+TiltifyApiClient tiltify = factory.CreateApiClient(new TiltifyCredentials("client-id", "client-secret"));
+var polls = await tiltify.Api.Public.Campaigns["campaign-id"].Polls.GetAsync();
+foreach (var poll in polls?.Data ?? [])
 {
     Console.WriteLine($"{poll.Name}: {poll.AmountRaised?.Value} {poll.AmountRaised?.Currency}");
 }
-
-// Handle webhooks
-var handler = serviceProvider.GetRequiredService<ITiltifyWebhookHandler>();
-var result = await handler.HandleAsync(webhookRequest, new TiltifyWebhookOptions
-{
-    SigningSecret = "your-webhook-signing-secret",
-});
-
-if (result.IsAuthenticated && result.Event is TiltifyDonationWebhookEvent donation)
-{
-    Console.WriteLine($"Donation: {donation.Data.DonorName} — {donation.Data.Amount.Value} {donation.Data.Amount.Currency}");
-}
 ```
 
-## HTTP
+| Method | For |
+| --- | --- |
+| `CreateApiClient` | Campaigns, teams, causes, events and users |
+| `CreatePrivateApiClient` | The application's webhook endpoints and relays |
+| `CreateCauseApiClient` | A cause's own campaigns and donations |
 
-Every request, token and API, goes through the `IHttpClientFactory` client named
-`TiltifyClientFactory.HttpClientName`, which `AddTiltifyClient` sets up with Kiota's default middleware
-(retry, redirect, compression). Add a proxy or your own handlers with
-`services.AddHttpClient(TiltifyClientFactory.HttpClientName)`.
+The access is either the application's `TiltifyCredentials`, whose tokens the library gets, caches per scope and renews,
+or `TiltifyUserAccess` with a function that returns a signed-in user's token.
 
-## Typed list responses
+Users sign in through `TiltifyOAuthClient`: `BuildAuthorizationUrl(TiltifyScopes.Public, state)`, then `ExchangeCodeAsync`,
+`RefreshAsync` and `RevokeAsync`. A refresh returns a new refresh token; store it.
 
-Tiltify's OpenAPI document leaves the items of every paginated list untyped. `scripts/regen-kiota.sh`
-runs `scripts/patch-openapi.cs` first, which types each list from its example, so `Polls`, `Rewards`,
-`Milestones`, `Donations` and the rest come back as typed `Data` lists.
+All requests go through the `IHttpClientFactory` client named `TiltifyClientFactory.HttpClientName`, where you can add a
+proxy or handlers.
 
-## Webhook Signature Verification
+## Receive webhooks
 
-Tiltify signs webhook deliveries using HMAC-SHA256. The signed string is `{X-Tiltify-Timestamp}.{rawBody}`, and the signature is Base64-encoded. This library verifies that automatically using the configured signing secret.
+```csharp
+TiltifyWebhookOptions options = new() { SigningSecret = builder.Configuration["Tiltify:SigningSecret"]! };
+app.MapTiltifyWebhook("/webhooks/tiltify", options, (received, context, ct) =>
+{
+    if (received is TiltifyDonationWebhookEvent donation)
+    {
+        Console.WriteLine($"{donation.Data.DonorName}: {donation.Data.Amount?.Value} {donation.Data.Amount?.Currency}");
+    }
 
-## License
+    return Task.CompletedTask;
+});
+```
 
-MIT
+- The event names are in `TiltifyWebhookEventNames`.
+- `private:` events also carry the donor's email address. `IsPrivate` tells them apart.
+- Deliveries signed more than 5 minutes ago are refused as replays; `MaxTimestampAge` changes that.
+
+Outside ASP.NET Core, read the request into a `WebhookRequest` and call `TiltifyWebhookHandler.HandleAsync`.
+
+## Development
+
+```bash
+dotnet test --solution Tiltify.Client.slnx
+scripts/regen-kiota.sh
+```
+
+`regen-kiota.sh` downloads Tiltify's contracts to `specs/`, completes them with `scripts/patch-openapi.cs` (the published
+ones leave the items of every list untyped) and generates the clients. `--offline` uses the contracts in `specs/`.
+
+[The sample](samples/Tiltify.Client.Sample) prints every webhook.
