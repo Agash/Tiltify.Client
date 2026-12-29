@@ -174,6 +174,9 @@ public sealed class TiltifyWebhookHandlerTests(TestContext testContext)
     [DataRow("{}")]
     [DataRow("null")]
     [DataRow(
+        """{ "meta": { "id": "d-1", "id": "d-2", "event_type": "public:direct:new" }, "data": {} }"""
+    )]
+    [DataRow(
         """{ "meta": { "id": "d-1", "event_type": "public:direct:donation_updated" }, "data": null }"""
     )]
     [DataRow(
