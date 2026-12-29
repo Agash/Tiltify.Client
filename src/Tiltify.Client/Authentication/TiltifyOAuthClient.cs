@@ -112,11 +112,14 @@ public sealed class TiltifyOAuthClient(
                 cancellationToken
             )
             .ConfigureAwait(false);
-        TiltifyToken token = await response
-            .Content.ReadFromJsonAsync(TiltifyJsonContext.Default.TiltifyToken, cancellationToken)
+        TiltifyTokenAnswer answer = await response
+            .Content.ReadFromJsonAsync(
+                TiltifyJsonContext.Default.TiltifyTokenAnswer,
+                cancellationToken
+            )
             .ConfigureAwait(false)
             ?? throw new JsonException("Tiltify answered the token request with null.");
-        return token with { ExpiresAt = _time.GetUtcNow().AddSeconds(token.ExpiresInSeconds) };
+        return answer.ToToken(_time.GetUtcNow());
     }
 
     private async Task<HttpResponseMessage> PostAsync(

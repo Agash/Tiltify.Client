@@ -117,6 +117,26 @@ public sealed class TiltifyWebhookHandlerTests(TestContext testContext)
     }
 
     [TestMethod]
+    [DataRow("unpublished", TiltifyFactStatus.Unpublished)]
+    [DataRow("published", TiltifyFactStatus.Published)]
+    [DataRow("archived", TiltifyFactStatus.Unknown)]
+    [DataRow("2", TiltifyFactStatus.Unknown)]
+    public async Task HandleAsync_FactEvent_ReadsAStatusEvenWhenItIsNew(
+        string status,
+        TiltifyFactStatus expected
+    )
+    {
+        WebhookHandleResult<TiltifyWebhookEvent> result = await HandleAsync(
+            Fact.Replace("\"retired\"", $"\"{status}\"", StringComparison.Ordinal)
+        );
+
+        TiltifyFactWebhookEvent fact = Assert.IsInstanceOfType<TiltifyFactWebhookEvent>(
+            result.Event
+        );
+        Assert.AreEqual(expected, fact.Data.Status);
+    }
+
+    [TestMethod]
     public async Task HandleAsync_FactEvent_ReadsTheFact()
     {
         WebhookHandleResult<TiltifyWebhookEvent> result = await HandleAsync(Fact);

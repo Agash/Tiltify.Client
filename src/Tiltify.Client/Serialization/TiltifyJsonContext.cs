@@ -9,10 +9,11 @@ namespace Tiltify.Client.Serialization;
 // A repeated key fails: another reader of the same signed body could take the other value.
 [JsonSourceGenerationOptions(
     AllowDuplicateProperties = false,
+    Converters = [typeof(LenientEnumConverter<TiltifyFactStatus>)],
     RespectNullableAnnotations = true,
     RespectRequiredConstructorParameters = true
 )]
-[JsonSerializable(typeof(TiltifyToken))]
+[JsonSerializable(typeof(TiltifyTokenAnswer))]
 [JsonSerializable(typeof(TiltifyWebhookEnvelope))]
 [JsonSerializable(typeof(TiltifyDonation))]
 [JsonSerializable(typeof(TiltifyFact))]

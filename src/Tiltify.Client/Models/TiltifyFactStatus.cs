@@ -1,14 +1,17 @@
 namespace Tiltify.Client.Models;
 
-/// <summary>The values of <see cref="TiltifyFact.Status"/>, as Tiltify's API defines them.</summary>
-public static class TiltifyFactStatus
+/// <summary>How far a fact is.</summary>
+public enum TiltifyFactStatus
 {
-    /// <summary>Not yet visible or taking donations.</summary>
-    public const string Unpublished = "unpublished";
+    /// <summary>A value this version does not know.</summary>
+    Unknown,
 
-    /// <summary>Live and taking donations.</summary>
-    public const string Published = "published";
+    /// <summary>It is not yet visible or taking donations.</summary>
+    Unpublished,
 
-    /// <summary>Ended.</summary>
-    public const string Retired = "retired";
+    /// <summary>It is live and taking donations.</summary>
+    Published,
+
+    /// <summary>It ended.</summary>
+    Retired,
 }

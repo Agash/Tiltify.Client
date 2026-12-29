@@ -25,12 +25,9 @@ public sealed record TiltifyFact
     [JsonPropertyName("description")]
     public string? Description { get; init; }
 
-    /// <summary>
-    /// Gets the status: <c>unpublished</c>, <c>published</c> (live and taking donations) or <c>retired</c>
-    /// (ended). See <see cref="TiltifyFactStatus"/>.
-    /// </summary>
+    /// <summary>Gets how far it is.</summary>
     [JsonPropertyName("status")]
-    public string? Status { get; init; }
+    public TiltifyFactStatus? Status { get; init; }
 
     /// <summary>
     /// Gets the type of entity running this campaign.

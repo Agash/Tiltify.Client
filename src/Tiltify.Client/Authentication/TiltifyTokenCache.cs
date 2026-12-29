@@ -47,7 +47,7 @@ internal sealed class TiltifyTokenCache(
 
             TiltifyToken token = await FetchAsync(credentials, scope, cancellationToken)
                 .ConfigureAwait(false);
-            slot.Set(token.AccessToken, time.GetUtcNow().AddSeconds(token.ExpiresInSeconds));
+            slot.Set(token.AccessToken, token.ExpiresAt);
             return token.AccessToken;
         }
         finally
@@ -88,11 +88,14 @@ internal sealed class TiltifyTokenCache(
             .ConfigureAwait(false);
         _ = response.EnsureSuccessStatusCode();
 
-        TiltifyToken? token = await response
-            .Content.ReadFromJsonAsync(TiltifyJsonContext.Default.TiltifyToken, cancellationToken)
+        TiltifyTokenAnswer? answer = await response
+            .Content.ReadFromJsonAsync(
+                TiltifyJsonContext.Default.TiltifyTokenAnswer,
+                cancellationToken
+            )
             .ConfigureAwait(false);
-        return token is { AccessToken.Length: > 0 }
-            ? token
+        return answer is { AccessToken.Length: > 0 }
+            ? answer.ToToken(time.GetUtcNow())
             : throw new InvalidOperationException(
                 "Tiltify's token endpoint returned no access token."
             );
