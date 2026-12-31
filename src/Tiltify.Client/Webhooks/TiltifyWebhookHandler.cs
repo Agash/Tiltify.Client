@@ -83,8 +83,11 @@ public sealed class TiltifyWebhookHandler(TimeProvider timeProvider)
         }
         catch (JsonException ex)
         {
+            // Tiltify deactivates an endpoint that refuses one delivery thirteen times. The same payload would not be
+            // readable later, so it is taken and only the reason is kept.
             return WebhookHandleResult.Unread<TiltifyWebhookEvent>(
-                $"The payload of '{eventType}' could not be read: {ex.Message}"
+                $"The payload of '{eventType}' could not be read: {ex.Message}",
+                statusCode: (int)HttpStatusCode.OK
             );
         }
     }

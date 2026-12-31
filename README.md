@@ -68,6 +68,8 @@ app.MapTiltifyWebhook("/webhooks/tiltify", options, (received, context, ct) =>
 - A donation made through a webhook relay carries your key's id and metadata in `Meta` and its `PaymentStatus`.
 - `private:` events also carry the donor's email address. `IsPrivate` tells them apart.
 - Deliveries signed more than 5 minutes ago are refused as replays; `MaxTimestampAge` changes that.
+- Tiltify retries a delivery that gets no 2xx answer twelve times within about an hour, then deactivates the endpoint. A
+  genuine delivery the library cannot read is therefore answered with 200 and has a `FailureReason`: log it.
 
 Outside ASP.NET Core, read the request into a `WebhookRequest` and call `TiltifyWebhookHandler.HandleAsync`.
 

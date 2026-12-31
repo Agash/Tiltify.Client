@@ -305,11 +305,11 @@ public sealed class TiltifyWebhookHandlerTests(TestContext testContext)
     [DataRow(
         """{ "meta": { "id": "d-1", "event_type": "public:direct:donation_updated" }, "data": { "amount": 5 } }"""
     )]
-    public async Task HandleAsync_UnreadablePayload_Returns400(string body)
+    public async Task HandleAsync_UnreadablePayload_IsTakenWithTheReason(string body)
     {
         WebhookHandleResult<TiltifyWebhookEvent> result = await HandleAsync(body);
 
-        Assert.AreEqual(400, result.Response.StatusCode);
+        Assert.AreEqual(200, result.Response.StatusCode);
         Assert.IsTrue(result.IsAuthenticated);
         Assert.IsNull(result.Event);
         Assert.IsNotNull(result.FailureReason);
