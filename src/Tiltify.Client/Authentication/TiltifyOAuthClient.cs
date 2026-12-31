@@ -22,19 +22,19 @@ public sealed class TiltifyOAuthClient(
     private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
 
     /// <summary>The address that asks the user to sign in.</summary>
-    /// <param name="scope">What the application may do, one of <see cref="TiltifyScopes"/>.</param>
+    /// <param name="scopes">What the application may do, from <see cref="TiltifyScopes"/>.</param>
     /// <param name="state">Comes back with the code, to tell the answer belongs to this request.</param>
     /// <returns>The address to open in the user's browser.</returns>
-    public Uri BuildAuthorizationUrl(string scope, string state)
+    public Uri BuildAuthorizationUrl(IEnumerable<string> scopes, string state)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(scope);
+        ArgumentNullException.ThrowIfNull(scopes);
         ArgumentException.ThrowIfNullOrWhiteSpace(state);
         (string Name, string Value)[] query =
         [
             ("response_type", "code"),
             ("client_id", _options.ClientId),
             ("redirect_uri", _options.RedirectUri.OriginalString),
-            ("scope", scope),
+            ("scope", string.Join(' ', scopes)),
             ("state", state),
         ];
         return new Uri(

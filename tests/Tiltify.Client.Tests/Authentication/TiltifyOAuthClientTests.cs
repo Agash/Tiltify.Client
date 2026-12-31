@@ -14,7 +14,7 @@ public sealed class TiltifyOAuthClientTests(TestContext testContext)
 
         Assert.AreEqual(
             "https://v5api.tiltify.com/oauth/authorize?response_type=code&client_id=app&redirect_uri=https%3A%2F%2Fexample.com%2Fback&scope=webhooks%3Awrite&state=s1",
-            Client(handler).BuildAuthorizationUrl(TiltifyScopes.WebhooksWrite, "s1").AbsoluteUri
+            Client(handler).BuildAuthorizationUrl([TiltifyScopes.WebhooksWrite], "s1").AbsoluteUri
         );
     }
 

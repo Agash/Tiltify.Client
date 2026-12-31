@@ -12,8 +12,8 @@ public sealed record TiltifyToken
     /// <summary>Gets the token that gets the next one. A refresh returns a new one: store it.</summary>
     public string? RefreshToken { get; init; }
 
-    /// <summary>Gets the granted scopes, separated by spaces.</summary>
-    public string? Scope { get; init; }
+    /// <summary>Gets what the token may be used for, from <see cref="TiltifyScopes"/>; empty when Tiltify does not say.</summary>
+    public IReadOnlyList<string> Scopes { get; init; } = [];
 
     /// <summary>Returns the token without its secrets.</summary>
     /// <returns>When it expires.</returns>
