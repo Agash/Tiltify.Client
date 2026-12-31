@@ -37,7 +37,7 @@ foreach (var poll in polls?.Data ?? [])
 The access is either the application's `TiltifyCredentials`, whose tokens the library gets, caches per scope and renews,
 or `TiltifyUserAccess` with a function that returns a signed-in user's token.
 
-Users sign in through `TiltifyOAuthClient`: `BuildAuthorizationUrl(TiltifyScopes.Public, state)`, then `ExchangeCodeAsync`,
+Users sign in through `TiltifyOAuthClient`: `BuildAuthorizationUrl([TiltifyScopes.Public], state)`, then `ExchangeCodeAsync`,
 `RefreshAsync` and `RevokeAsync`. A refresh returns a new refresh token; store it.
 
 All requests go through the `IHttpClientFactory` client named `TiltifyClientFactory.HttpClientName`, where you can add a
@@ -51,14 +51,21 @@ app.MapTiltifyWebhook("/webhooks/tiltify", options, (received, context, ct) =>
 {
     if (received is TiltifyDonationWebhookEvent donation)
     {
-        Console.WriteLine($"{donation.Data.DonorName}: {donation.Data.Amount?.Value} {donation.Data.Amount?.Currency}");
+        Console.WriteLine($"{donation.Data.DonorName}: {donation.Data.Amount}");
     }
 
     return Task.CompletedTask;
 });
 ```
 
-- The event names are in `TiltifyWebhookEventNames`.
+| Tiltify's event | Event |
+| --- | --- |
+| `donation_updated`, relayed donations included | `TiltifyDonationWebhookEvent` |
+| `fact_updated` | `TiltifyFactWebhookEvent` |
+| anything else, such as `auction_bid_amount_updated` | `TiltifyUnknownWebhookEvent` with its data |
+
+- The event names are in `TiltifyWebhookEventNames`. A donation is sent again when it is moderated or refunded.
+- A donation made through a webhook relay carries your key's id and metadata in `Meta` and its `PaymentStatus`.
 - `private:` events also carry the donor's email address. `IsPrivate` tells them apart.
 - Deliveries signed more than 5 minutes ago are refused as replays; `MaxTimestampAge` changes that.
 

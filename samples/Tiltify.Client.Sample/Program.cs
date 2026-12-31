@@ -24,8 +24,8 @@ static string Describe(TiltifyWebhookEvent received) =>
     received switch
     {
         TiltifyDonationWebhookEvent { Data: { } donation } =>
-            $"{donation.DonorName} donated {donation.Amount?.Value} {donation.Amount?.Currency}: {donation.DonorComment}",
+            $"{donation.DonorName} donated {donation.Amount}: {donation.DonorComment}",
         TiltifyFactWebhookEvent { Data: { } fact } =>
-            $"{fact.Name} has raised {fact.TotalAmountRaised?.Value} {fact.TotalAmountRaised?.Currency}",
+            $"{fact.Name} has raised {fact.TotalAmountRaised}",
         _ => received.EventName,
     };

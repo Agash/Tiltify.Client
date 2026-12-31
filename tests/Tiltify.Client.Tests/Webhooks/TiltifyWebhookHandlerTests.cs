@@ -112,7 +112,7 @@ public sealed class TiltifyWebhookHandlerTests(TestContext testContext)
         Assert.AreEqual("TestDonor", donation.Data.DonorName);
         Assert.AreEqual(isPrivate ? "donor@example.com" : null, donation.Data.DonorEmail);
         Assert.IsNotNull(donation.Data.Amount);
-        Assert.AreEqual("25.00", donation.Data.Amount.Value);
+        Assert.AreEqual(25.00m, donation.Data.Amount.Value);
         Assert.AreEqual("USD", donation.Data.Amount.Currency);
     }
 
@@ -158,6 +158,109 @@ public sealed class TiltifyWebhookHandlerTests(TestContext testContext)
             new DateTimeOffset(2024, 3, 28, 8, 59, 0, TimeSpan.Zero),
             fact.Data.RetiredAt
         );
+    }
+
+    [TestMethod]
+    public async Task HandleAsync_FactOfTheContract_HasEverythingAboutIt()
+    {
+        WebhookHandleResult<TiltifyWebhookEvent> result = await HandleAsync(
+            """
+            {
+              "meta": { "id": "d-1", "event_type": "public:direct:fact_updated" },
+              "data": {
+                "id": "f-1", "name": "Weekend", "supporting_type": "invite_only", "has_schedule": true,
+                "user": { "id": "u-1", "username": "Sam", "url": "https://tiltify.com/@sam", "avatar": { "src": "https://tiltify.com/images/example.jpg", "alt": null, "width": 200, "height": 200 }, "social": { "twitch": "sam", "youtube": null } },
+                "team": null, "avatar": null, "directed_funds": null,
+                "livestream": { "channel": "sam", "type": "twitch" },
+                "parent_facts": [ { "id": "c-1", "name": "Charity", "usage_type": "cause" }, { "id": "e-1", "name": "Marathon", "usage_type": "fundraising_event_activation" } ],
+                "goal": { "currency": "USD", "value": "1182.32" },
+                "starts_at": "2026-12-17", "ends_at": "2026-12-20T00:00:00Z", "start_supporting_at": "2026-12-17T21:22:54.223534Z"
+              }
+            }
+            """
+        );
+
+        TiltifyFact fact = Assert
+            .IsInstanceOfType<TiltifyFactWebhookEvent>(result.Event, result.FailureReason)
+            .Data;
+        Assert.AreEqual(TiltifySupportingType.InviteOnly, fact.SupportingType);
+        Assert.IsNotNull(fact.User);
+        Assert.AreEqual("Sam", fact.User.Username);
+        Assert.IsNotNull(fact.User.Avatar);
+        Assert.AreEqual(200, fact.User.Avatar.Width);
+        Assert.IsNotNull(fact.Livestream);
+        Assert.AreEqual("sam", fact.Livestream.Channel);
+        Assert.AreSequenceEqual(
+            [TiltifyFactType.Cause, TiltifyFactType.FundraisingEventActivation],
+            fact.ParentFacts.Select(static parent => parent.Type ?? TiltifyFactType.Unknown)
+        );
+        Assert.IsNotNull(fact.Goal);
+        Assert.AreEqual(1182.32m, fact.Goal.Value);
+        Assert.AreEqual(new DateOnly(2026, 12, 17), fact.StartsOn);
+        Assert.AreEqual(new DateOnly(2026, 12, 20), fact.EndsOn);
+    }
+
+    [TestMethod]
+    public async Task HandleAsync_RelayedDonation_NamesItsKeyAndPayment()
+    {
+        WebhookHandleResult<TiltifyWebhookEvent> result = await HandleAsync(
+            """
+            {
+              "data": {
+                "id": "don-2", "amount": { "currency": "USD", "value": "20.00" }, "payment_status": "cancelled",
+                "is_match": false, "reward_claims": null,
+                "donation_matches": [ { "id": "m-1", "match_type": "amount", "matched_by": "Big Donor", "pledged_amount": { "currency": "USD", "value": "500" }, "active": true } ],
+                "facts": [ { "id": "f-1", "name": "My Campaign", "usage_type": "campaign" } ]
+              },
+              "meta": {
+                "event_type": "private:relay:donation_updated", "id": "d-1", "relay_id": "relay-1",
+                "relay_key_id": "order-7", "relay_metadata": "blue"
+              }
+            }
+            """
+        );
+
+        TiltifyDonationWebhookEvent donation = Assert.IsInstanceOfType<TiltifyDonationWebhookEvent>(
+            result.Event,
+            result.FailureReason
+        );
+        Assert.AreEqual(TiltifyWebhookEventNames.PrivateRelayDonationUpdated, donation.EventName);
+        Assert.IsFalse(donation.IsDirect);
+        Assert.IsTrue(donation.IsPrivate);
+        Assert.AreEqual("relay-1", donation.Meta.RelayId);
+        Assert.AreEqual("order-7", donation.Meta.RelayKeyId);
+        Assert.AreEqual("blue", donation.Meta.RelayMetadata);
+        Assert.AreEqual(TiltifyPaymentStatus.Cancelled, donation.Data.PaymentStatus);
+        Assert.IsEmpty(donation.Data.RewardClaims);
+        TiltifyDonationMatch match = Assert.ContainsSingle(donation.Data.DonationMatches);
+        Assert.AreEqual(TiltifyMatchType.Amount, match.MatchType);
+        Assert.IsNotNull(match.PledgedAmount);
+        Assert.AreEqual(500m, match.PledgedAmount.Value);
+        Assert.AreEqual(TiltifyFactType.Campaign, Assert.ContainsSingle(donation.Data.Facts).Type);
+    }
+
+    // https://developers.tiltify.com/docs/webhooks/receiving-webhooks/verifying
+    [TestMethod]
+    public async Task HandleAsync_DocumentedExample_HasTheDocumentedSignature()
+    {
+        const string Body =
+            """{"data":{"amount":{"currency":"USD","value":"82.95"},"campaign_id":"a4fd5207-bd9f-4712-920a-85f8d92cf4e6","completed_at":"2023-04-18T16:48:26.510702Z","created_at":"2023-04-18T03:36:36.510717Z","donor_comment":"Rerum quo necessitatibus voluptas provident ad molestiae ipsam.","donor_name":"Jirachi","fundraising_event_id":null,"id":"dfa25dcc-2026-4320-a5b7-5da076efeb05","legacy_id":0,"poll_id":null,"poll_option_id":null,"reward_id":null,"sustained":false,"target_id":null,"team_event_id":null},"meta":{"attempted_at":"2023-04-18T16:49:00.617031Z","event_type":"public:direct:donation_updated","generated_at":"2023-04-18T16:48:59.510758Z","id":"d8768e26-1092-4f4c-a829-a2698cd19664","subscription_source_id":"00000000-0000-0000-0000-000000000000","subscription_source_type":"test"}}""";
+
+        WebhookHandleResult<TiltifyWebhookEvent> result = await HandleAsync(
+            Body,
+            SentAt,
+            "4OSwlhTt0EcrlSQFlqgE18FOtT+EKX4qTJdJeC8oV/o=",
+            "13c3b68914487acd1c68d85857ee1cfc308f15510f2d8e71273ee0f8a42d9d00"
+        );
+
+        Assert.IsTrue(result.IsAuthenticated, result.FailureReason);
+        TiltifyDonationWebhookEvent donation = Assert.IsInstanceOfType<TiltifyDonationWebhookEvent>(
+            result.Event
+        );
+        Assert.IsNotNull(donation.Data.Amount);
+        Assert.AreEqual(82.95m, donation.Data.Amount.Value);
+        Assert.AreEqual("82.95 USD", donation.Data.Amount.ToString());
+        Assert.AreEqual("test", donation.Meta.SubscriptionSourceType);
     }
 
     [TestMethod]
@@ -242,19 +345,21 @@ public sealed class TiltifyWebhookHandlerTests(TestContext testContext)
     private Task<WebhookHandleResult<TiltifyWebhookEvent>> HandleAsync(
         string body,
         string sentAt = SentAt,
-        string? signature = null
-    ) => HandleAsync(body, sentAt, TimeSpan.FromMinutes(5), signature);
+        string? signature = null,
+        string secret = Secret
+    ) => HandleAsync(body, sentAt, TimeSpan.FromMinutes(5), signature, secret);
 
     private Task<WebhookHandleResult<TiltifyWebhookEvent>> HandleAsync(
         string body,
         string sentAt,
         TimeSpan? maxAge,
-        string? signature = null
+        string? signature = null,
+        string secret = Secret
     )
     {
         signature ??= Convert.ToBase64String(
             HMACSHA256.HashData(
-                Encoding.UTF8.GetBytes(Secret),
+                Encoding.UTF8.GetBytes(secret),
                 Encoding.UTF8.GetBytes($"{sentAt}.{body}")
             )
         );
@@ -270,7 +375,7 @@ public sealed class TiltifyWebhookHandlerTests(TestContext testContext)
                 [TiltifyWebhookHeaders.Signature] = [signature],
             },
         };
-        TiltifyWebhookOptions options = new() { SigningSecret = Secret, MaxTimestampAge = maxAge };
+        TiltifyWebhookOptions options = new() { SigningSecret = secret, MaxTimestampAge = maxAge };
         return new TiltifyWebhookHandler(new FixedTime()).HandleAsync(
             request,
             options,

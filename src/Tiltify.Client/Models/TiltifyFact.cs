@@ -1,17 +1,16 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 
 namespace Tiltify.Client.Models;
 
 /// <summary>
-/// Represents a Tiltify "fact" — a fundraising campaign (individual, team, or cause)
-/// delivered as part of a <c>public:direct:fact_updated</c> or
-/// <c>public:indirect:fact_updated</c> webhook event.
+/// A fact, Tiltify's word for whatever raises money: a campaign, a team campaign, a fundraising event or a cause.
 /// </summary>
 public sealed record TiltifyFact
 {
     /// <summary>Gets the fact/campaign ID.</summary>
     [JsonPropertyName("id")]
-    public string Id { get; init; } = string.Empty;
+    public required string Id { get; init; }
 
     /// <summary>Gets the campaign name.</summary>
     [JsonPropertyName("name")]
@@ -29,12 +28,42 @@ public sealed record TiltifyFact
     [JsonPropertyName("status")]
     public TiltifyFactStatus? Status { get; init; }
 
-    /// <summary>
-    /// Gets the type of entity running this campaign.
-    /// Typical values: <c>user</c>, <c>team</c>, <c>cause</c>.
-    /// </summary>
+    /// <summary>Gets who may support it with a campaign of their own.</summary>
     [JsonPropertyName("supporting_type")]
-    public string? SupportingType { get; init; }
+    public TiltifySupportingType? SupportingType { get; init; }
+
+    /// <summary>Gets the user who owns it, when a user does.</summary>
+    [JsonPropertyName("user")]
+    public TiltifyUser? User { get; init; }
+
+    /// <summary>Gets the team that owns it, when a team does.</summary>
+    [JsonPropertyName("team")]
+    public TiltifyTeam? Team { get; init; }
+
+    /// <summary>Gets the picture.</summary>
+    [JsonPropertyName("avatar")]
+    public TiltifyImage? Avatar { get; init; }
+
+    /// <summary>Gets the live stream shown on its page.</summary>
+    [JsonPropertyName("livestream")]
+    public TiltifyLivestream? Livestream { get; init; }
+
+    /// <summary>Gets what it supports: its cause, fundraising event or team campaign.</summary>
+    [AllowNull]
+    [JsonPropertyName("parent_facts")]
+    public IReadOnlyList<TiltifyFactReference> ParentFacts
+    {
+        get => field ?? [];
+        init;
+    }
+
+    /// <summary>Gets what the cause uses the money for, when the fact names it.</summary>
+    [JsonPropertyName("directed_funds")]
+    public TiltifyDirectedFunds? DirectedFunds { get; init; }
+
+    /// <summary>Gets a value indicating whether it has a schedule.</summary>
+    [JsonPropertyName("has_schedule")]
+    public bool? HasSchedule { get; init; }
 
     /// <summary>Gets the total amount raised directly by this campaign (excludes sub-campaigns).</summary>
     [JsonPropertyName("amount_raised")]
@@ -80,19 +109,31 @@ public sealed record TiltifyFact
     [JsonPropertyName("retired_at")]
     public DateTimeOffset? RetiredAt { get; init; }
 
-    /// <summary>Gets the ISO 8601 timestamp when the campaign is scheduled to start.</summary>
+    /// <summary>Gets the day it starts. Tiltify marks this as deprecated.</summary>
     [JsonPropertyName("starts_at")]
-    public DateTimeOffset? StartsAt { get; init; }
+    public DateOnly? StartsOn { get; init; }
 
-    /// <summary>Gets the ISO 8601 timestamp when the campaign is scheduled to end.</summary>
+    /// <summary>Gets the day it ends. Tiltify marks this as deprecated.</summary>
     [JsonPropertyName("ends_at")]
-    public DateTimeOffset? EndsAt { get; init; }
+    public DateOnly? EndsOn { get; init; }
 
-    /// <summary>Gets the ISO 8601 timestamp when the campaign was first created.</summary>
+    /// <summary>Gets when others can start to register campaigns that support it.</summary>
+    [JsonPropertyName("start_supporting_at")]
+    public DateTimeOffset? StartSupportingAt { get; init; }
+
+    /// <summary>Gets when the registration of supporting campaigns ends.</summary>
+    [JsonPropertyName("end_supporting_at")]
+    public DateTimeOffset? EndSupportingAt { get; init; }
+
+    /// <summary>Gets when supporting campaigns may be published.</summary>
+    [JsonPropertyName("can_publish_supporting_at")]
+    public DateTimeOffset? CanPublishSupportingAt { get; init; }
+
+    /// <summary>Gets when it was created.</summary>
     [JsonPropertyName("inserted_at")]
     public DateTimeOffset? InsertedAt { get; init; }
 
-    /// <summary>Gets the ISO 8601 timestamp when the campaign was last updated.</summary>
+    /// <summary>Gets when it was last updated.</summary>
     [JsonPropertyName("updated_at")]
     public DateTimeOffset? UpdatedAt { get; init; }
 }

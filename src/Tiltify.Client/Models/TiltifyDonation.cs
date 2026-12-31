@@ -1,17 +1,18 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 
 namespace Tiltify.Client.Models;
 
-/// <summary>
-/// Represents a Tiltify donation record delivered via webhook (v5 API).
-/// </summary>
+/// <summary>A donation, as webhooks deliver it.</summary>
 public sealed record TiltifyDonation
 {
     /// <summary>Gets the donation ID.</summary>
     [JsonPropertyName("id")]
-    public string Id { get; init; } = string.Empty;
+    public required string Id { get; init; }
 
-    /// <summary>Gets the donor-visible name.</summary>
+    /// <summary>
+    /// Gets the name the donor wants shown; <c>Anonymous</c> when they gave none or the donation was moderated.
+    /// </summary>
     [JsonPropertyName("donor_name")]
     public string? DonorName { get; init; }
 
@@ -27,16 +28,18 @@ public sealed record TiltifyDonation
     [JsonPropertyName("amount")]
     public TiltifyAmount? Amount { get; init; }
 
-    /// <summary>
-    /// Gets the reward claims associated with this donation.
-    /// Tiltify v5 replaces the single <see cref="RewardId"/> field with a list of reward claims.
-    /// </summary>
+    /// <summary>Gets the rewards the donor chose.</summary>
+    [AllowNull]
     [JsonPropertyName("reward_claims")]
-    public IReadOnlyList<TiltifyRewardClaim>? RewardClaims { get; init; }
+    public IReadOnlyList<TiltifyRewardClaim> RewardClaims
+    {
+        get => field ?? [];
+        init;
+    }
 
     /// <summary>
-    /// Gets the single reward the donor chose. Tiltify replaces it with <see cref="RewardClaims"/>, and some deliveries
-    /// still carry it.
+    /// Gets the reward of a donation with a single one. Tiltify marks it as deprecated; <see cref="RewardClaims"/> has
+    /// all of them.
     /// </summary>
     [JsonPropertyName("reward_id")]
     public string? RewardId { get; init; }
@@ -57,7 +60,7 @@ public sealed record TiltifyDonation
     [JsonPropertyName("team_event_id")]
     public string? TeamEventId { get; init; }
 
-    /// <summary>Gets the name of the fundraising campaign associated with this donation.</summary>
+    /// <summary>Gets the campaign ID, when the donation was made to a campaign.</summary>
     [JsonPropertyName("campaign_id")]
     public string? CampaignId { get; init; }
 
@@ -76,18 +79,39 @@ public sealed record TiltifyDonation
     public bool? Sustained { get; init; }
 
     /// <summary>
-    /// Gets the legacy numeric donation ID from Tiltify v3/v4, if available.
-    /// Useful for correlating with historical data.
+    /// Gets the numeric ID of older API versions, to match donations that were stored with it.
     /// </summary>
     [JsonPropertyName("legacy_id")]
     public long? LegacyId { get; init; }
 
-    /// <summary>
-    /// Gets the donation matches triggered by this donation, if any.
-    /// Donation matching multiplies the impact of a donor's contribution.
-    /// </summary>
+    /// <summary>Gets the donation matches this donation counted toward.</summary>
+    [AllowNull]
     [JsonPropertyName("donation_matches")]
-    public IReadOnlyList<TiltifyDonationMatch>? DonationMatches { get; init; }
+    public IReadOnlyList<TiltifyDonationMatch> DonationMatches
+    {
+        get => field ?? [];
+        init;
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether this donation is itself the result of a donation match. Only a relayed donation
+    /// says so.
+    /// </summary>
+    [JsonPropertyName("is_match")]
+    public bool? IsMatch { get; init; }
+
+    /// <summary>Gets how the payment stands. Only a relayed donation says so.</summary>
+    [JsonPropertyName("payment_status")]
+    public TiltifyPaymentStatus? PaymentStatus { get; init; }
+
+    /// <summary>Gets the campaign, events and cause the donation went to.</summary>
+    [AllowNull]
+    [JsonPropertyName("facts")]
+    public IReadOnlyList<TiltifyFactReference> Facts
+    {
+        get => field ?? [];
+        init;
+    }
 
     /// <summary>Gets the timestamp when the donation was completed.</summary>
     [JsonPropertyName("completed_at")]
